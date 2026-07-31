@@ -34,9 +34,7 @@ async function importOne(row, settings) {
   await chooseSelect(modal, "创业意愿", settings.fixed["创业意愿"]);
 
   const tags = splitValues(row["线索标签"] || inferTags(row["线索介绍"]));
-  for (const tag of tags) {
-    await chooseSelect(modal, "线索标签", tag, { keepOpen: true });
-  }
+  await choosePlainMultiSelect(modal, "线索标签", tags);
 
   await chooseSelect(modal, "身份画像", row["身份画像"] || inferPersona(row["线索介绍"]));
 
@@ -122,6 +120,87 @@ async function fillTextField(scope, label, value) {
   setValue(input, value);
 }
 
+async function choosePlainMultiSelect(scope, label, values) {
+  const wanted = [...new Set(values.map((value) => String(value || "").trim()).filter(Boolean))];
+  if (wanted.length === 0) throw new Error(`${label} 为空`);
+
+  for (let index = 0; index < wanted.length; index += 1) {
+    const value = wanted[index];
+    let selected = false;
+    let lastError = null;
+
+    for (let attempt = 0; attempt < 3 && !selected; attempt += 1) {
+      const item = findFormItem(scope, label);
+      if (!item) throw new Error(`找不到下拉字段：${label}`);
+      if (isMultiSelectValueVisible(item, value)) {
+        selected = true;
+        break;
+      }
+
+      try {
+        await openSelectDropdown(item);
+        const option = await waitForOption(value, 8000, { label });
+        if (!option) throw new Error(`找不到 ${label} 的选项：${value}`);
+
+        option.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, view: window }));
+        option.click();
+        option.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true, view: window }));
+        await sleep(360);
+
+        const updatedItem = findFormItem(scope, label) || item;
+        if (await waitForMultiSelectValue(updatedItem, value, 2200)) {
+          selected = true;
+          document.body.click();
+          await sleep(160);
+          break;
+        }
+
+        lastError = new Error(`${label} 已点击 ${value}，但字段中未显示该标签`);
+      } catch (error) {
+        lastError = error;
+        document.body.click();
+        await sleep(220);
+      }
+    }
+
+    if (!selected) {
+      throw lastError || new Error(`找不到 ${label} 的选项：${value}`);
+    }
+  }
+}
+
+async function openSelectDropdown(item) {
+  const trigger = getSelectTrigger(item);
+  const targets = [
+    trigger,
+    item.querySelector(".ant-select-selector"),
+    item.querySelector(".el-select .el-input__wrapper"),
+    item.querySelector(".el-select"),
+    item
+  ].filter(Boolean);
+
+  for (const target of targets) {
+    if (!isVisible(target)) continue;
+    target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, view: window }));
+    target.click();
+    clickElementPoint(target, 0.92, 0.5);
+    await sleep(260);
+    if (getVisibleOptionCandidates().length > 0) return true;
+  }
+
+  await sleep(260);
+  return getVisibleOptionCandidates().length > 0;
+}
+
+function clickElementPoint(element, xRatio = 0.5, yRatio = 0.5) {
+  const rect = element.getBoundingClientRect();
+  const x = Math.min(rect.right - 4, Math.max(rect.left + 4, rect.left + rect.width * xRatio));
+  const y = Math.min(rect.bottom - 4, Math.max(rect.top + 4, rect.top + rect.height * yRatio));
+  const target = document.elementFromPoint(x, y) || element;
+  target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y }));
+  target.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y }));
+  target.click();
+}
 async function chooseSelect(scope, label, value, options = {}) {
   if (!value) throw new Error(`${label} 为空`);
 
@@ -173,8 +252,8 @@ async function clickOption(option, item, value, options = {}) {
   option.click();
   await sleep(300);
 
-  if (!isSelectValueVisible(item, value)) {
-    const searchInput = getSearchInput(item, options.search || false);
+  if (!isSelectValueVisible(item, value) && options.search) {
+    const searchInput = getSearchInput(item, true);
     searchInput?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await sleep(180);
   }
@@ -469,6 +548,86 @@ function getSearchInput(item, allowPlainInput = false) {
   return null;
 }
 
+async function waitForMultiSelectValue(item, value, timeout = 2000) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (isMultiSelectValueVisible(item, value)) return true;
+    await sleep(120);
+  }
+  return isMultiSelectValueVisible(item, value);
+}
+
+function isMultiSelectValueVisible(item, value) {
+  const expected = normalize(value);
+  if (!expected) return false;
+
+  for (const container of getMultiSelectContainers(item)) {
+    if (hasSelectedTagText(container, expected)) return true;
+  }
+
+  return isVisibleDropdownOptionSelected(value);
+}
+
+function getMultiSelectContainers(item) {
+  const candidates = [
+    item,
+    item?.closest?.(".ant-form-item, .el-form-item, .arco-form-item, .semi-form-field, [class*='form-item'], [class*='FormItem']"),
+    item?.parentElement
+  ].filter(Boolean);
+
+  const seen = new Set();
+  return candidates.filter((element) => {
+    if (seen.has(element) || !isVisible(element)) return false;
+    seen.add(element);
+    return true;
+  });
+}
+
+function hasSelectedTagText(container, expected) {
+  const selectors = [
+    ".ant-select-selection-item",
+    ".ant-select-selection-item-content",
+    ".ant-select-selection-overflow-item",
+    ".ant-tag",
+    ".el-tag",
+    ".arco-tag",
+    ".semi-tag",
+    ".next-tag",
+    ".ivu-tag",
+    "[class*='tag']",
+    "[class*='Tag']",
+    "[class*='selected']",
+    "[class*='Selected']"
+  ];
+
+  const elements = [...container.querySelectorAll(selectors.join(","))].filter(isVisible);
+  return elements.some((element) => normalize(element.textContent).includes(expected));
+}
+
+function isVisibleDropdownOptionSelected(value) {
+  const expected = normalize(value);
+  return getVisibleOptionCandidates().some((option) => {
+    const text = normalize(option.textContent);
+    if (!text.includes(expected) || text.length > expected.length + 8) return false;
+    return isOptionSelected(option);
+  });
+}
+
+function isOptionSelected(option) {
+  const root = option.closest(
+    "[role='option'], .ant-select-item-option, .el-select-dropdown__item, .arco-select-option, .semi-select-option, .next-menu-item, .ivu-select-item, li, div"
+  ) || option;
+  const selectedSelector = "[aria-selected='true'], [aria-checked='true'], .selected, .is-selected, .is-checked, .ant-select-item-option-selected, .arco-select-option-selected, .semi-select-option-selected";
+
+  if (root.getAttribute("aria-selected") === "true" || root.getAttribute("aria-checked") === "true") return true;
+  if (root.matches(selectedSelector) || option.matches(selectedSelector)) return true;
+
+  const className = `${String(root.className || "")} ${String(option.className || "")}`;
+  if (/selected|checked|is-selected|is-checked/i.test(className)) return true;
+
+  const selectedChildSelector = "[aria-selected='true'], [aria-checked='true'], input:checked, .selected, .is-selected, .is-checked, .ant-select-item-option-state, .el-icon-check, [class*='check'], [class*='Check']";
+  return [...root.querySelectorAll(selectedChildSelector)].some(isVisible);
+}
 function isSelectValueVisible(item, value) {
   const expected = normalize(value);
   const selectedText = normalize(item.querySelector(".ant-select-selection-item")?.textContent || item.textContent || "");
@@ -525,6 +684,14 @@ function normalize(value) {
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+
+
+
+
+
+
+
 
 
 
