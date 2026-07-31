@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>人脉录入助手</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <div>
+          <p class="eyebrow">MiraclePlus</p>
+          <h1>人脉录入</h1>
+        </div>
+        <span id="pageState" class="status muted">检查页面</span>
+      </header>
+
+      <section class="panel">
+        <label class="fileBox">
+          <span>CSV 文件</span>
+          <input id="csvFile" type="file" accept=".csv,text/csv" />
+        </label>
+        <p id="fileSummary" class="hint">选择包含姓名、邮箱、线索介绍等列的 CSV。</p>
+      </section>
+
+      <section class="panel compact">
+        <label class="toggle">
+          <input id="dryRun" type="checkbox" checked />
+          <span>试运行：只填表，不点击新增</span>
+        </label>
+        <label class="number">
+          <span>每条间隔</span>
+          <input id="delayMs" type="number" min="200" step="100" value="800" />
+          <span>ms</span>
+        </label>
+      </section>
+
+      <section class="actions">
+        <button id="startBtn" class="primary" disabled>开始录入</button>
+        <button id="stopBtn" disabled>停止</button>
+      </section>
+
+      <section class="progress">
+        <div class="bar"><span id="barFill"></span></div>
+        <p id="progressText">等待 CSV</p>
+      </section>
+
+      <section class="actions secondary">
+        <button id="sampleBtn">下载样例 CSV</button>
+        <button id="resultsBtn" disabled>下载结果</button>
+        <button id="resetProgressBtn" disabled>清除进度</button>
+      </section>
+
+      <ol id="log" class="log"></ol>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

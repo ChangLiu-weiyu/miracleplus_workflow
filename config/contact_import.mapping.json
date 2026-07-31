@@ -1,0 +1,64 @@
+{
+  "new_contact_url": "https://apply.miracleplus.com/admin/contacts/new",
+  "submit_labels": ["Create Contact", "创建联系人", "创建", "保存", "Save"],
+  "success_texts": ["Contact was successfully created", "创建成功", "保存成功"],
+  "fields": [
+    {
+      "csv_column": "name",
+      "labels": ["姓名", "Name", "名字"],
+      "selector": "",
+      "type": "text",
+      "required": true
+    },
+    {
+      "csv_column": "company",
+      "labels": ["公司", "Company", "Organization"],
+      "selector": "",
+      "type": "text",
+      "required": false
+    },
+    {
+      "csv_column": "title",
+      "labels": ["职位", "Title", "Position"],
+      "selector": "",
+      "type": "text",
+      "required": false
+    },
+    {
+      "csv_column": "email",
+      "labels": ["邮箱", "Email", "E-mail"],
+      "selector": "",
+      "type": "text",
+      "required": false
+    },
+    {
+      "csv_column": "phone",
+      "labels": ["手机", "电话", "Phone", "Mobile"],
+      "selector": "",
+      "type": "text",
+      "required": false
+    },
+    {
+      "csv_column": "wechat",
+      "labels": ["微信", "Wechat", "WeChat"],
+      "selector": "",
+      "type": "text",
+      "required": false
+    },
+    {
+      "csv_column": "source",
+      "labels": ["来源", "Source"],
+      "selector": "",
+      "type": "text",
+      "required": false
+    },
+    {
+      "csv_column": "notes",
+      "labels": ["备注", "Notes", "Note"],
+      "selector": "",
+      "type": "text",
+      "required": false
+    }
+  ]
+}
+

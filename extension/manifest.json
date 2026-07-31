@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "MiraclePlus 人脉录入助手",
+  "version": "0.1.1",
+  "description": "从 CSV 批量录入 MiraclePlus 后台人脉信息。",
+  "permissions": ["activeTab", "tabs", "scripting", "storage", "downloads"],
+  "host_permissions": ["https://apply.miracleplus.com/*"],
+  "action": {
+    "default_title": "人脉录入助手",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://apply.miracleplus.com/admin/contacts*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
+
+
