@@ -3,3 +3,6 @@ logs/
 __pycache__/
 *.pyc
 
+
+# 本地数据文件，不上传到 GitHub
+/data/
